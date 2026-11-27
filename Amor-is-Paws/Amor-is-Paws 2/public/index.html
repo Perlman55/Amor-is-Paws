@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#26142a">
+  <meta name="description" content="和朋友加入狗狗牌桌。抽牌觅食，攒满饱腹值，在 Amor-is-Paws 的小局中争夺名次。">
+  <title>Amor-is-Paws · 狗狗牌桌</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="/" aria-label="Amor-is-Paws 首页">
+        <span class="brand-paw" aria-hidden="true">🐾</span>
+        <span>Amor-is-Paws</span>
+      </a>
+      <a class="rules-link" href="/rules" target="_blank" rel="noopener">游戏规则 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="app" class="app">
+    <p class="loading" role="status">正在准备牌桌…</p>
+  </main>
+
+  <dialog id="card-dialog" class="card-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-top">
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button class="icon-button" aria-label="关闭牌面">×</button></form>
+    </div>
+    <div id="dialog-content"></div>
+    <p class="error" id="dialog-error" role="alert"></p>
+  </dialog>
+
+  <p id="toast" class="toast" role="status" hidden></p>
+</body>
+</html>

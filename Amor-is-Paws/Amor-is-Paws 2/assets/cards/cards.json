@@ -1,0 +1,186 @@
+[
+  {
+    "id": "deadly-chocolate",
+    "name": "致命巧克力",
+    "type": "danger",
+    "image": "assets/cards/deadly-chocolate.png",
+    "effect": "再摸1张牌。若摸到腹泻套餐或打出兽药，则存活，并将此牌放回牌堆任意位置。否则，你与此牌一同出局。",
+    "quantity": "玩家数量减1"
+  },
+  {
+    "id": "adoption-by-a-kind-human",
+    "name": "善良人类的收养",
+    "type": "special",
+    "image": "assets/cards/adoption-by-a-kind-human.png",
+    "effect": "摸到时，若手牌不超过3张，立即取得小局名次。否则将此牌放回牌堆任意位置。",
+    "quantity": "玩家数量减1"
+  },
+  {
+    "id": "vet-medicine",
+    "name": "兽药",
+    "type": "medicine",
+    "image": "assets/cards/vet-medicine.png",
+    "effect": "开局每人1张。反制任意坏食物卡。",
+    "quantity": "开局每人1张"
+  },
+  {
+    "id": "tasty-bone",
+    "name": "美味骨头",
+    "type": "food",
+    "image": "assets/cards/tasty-bone.png",
+    "effect": "摸到时，你的饱腹值加1。",
+    "quantity": 14
+  },
+  {
+    "id": "closed-restaurant",
+    "name": "打烊餐厅",
+    "type": "food",
+    "image": "assets/cards/closed-restaurant.png",
+    "effect": "摸到时，所有玩家的饱腹值各加1。",
+    "quantity": 10
+  },
+  {
+    "id": "spoiled-meal",
+    "name": "腹泻套餐",
+    "type": "danger",
+    "image": "assets/cards/spoiled-meal.png",
+    "effect": "摸到时，你的饱腹值减1。",
+    "quantity": 10
+  },
+  {
+    "id": "kind-humans-tickle-control",
+    "name": "善良人类的挠痒控制",
+    "type": "item",
+    "image": "assets/cards/kind-humans-tickle-control.png",
+    "effect": "使另一张功能牌失效，致命巧克力除外。",
+    "quantity": 8
+  },
+  {
+    "id": "picky-eater",
+    "name": "挑食",
+    "type": "item",
+    "image": "assets/cards/picky-eater.png",
+    "effect": "跳过牌堆顶牌，摸下一张。",
+    "quantity": 5
+  },
+  {
+    "id": "house-wrecker",
+    "name": "拆家",
+    "type": "item",
+    "image": "assets/cards/house-wrecker.png",
+    "effect": "洗混牌堆。",
+    "quantity": 5
+  },
+  {
+    "id": "nap",
+    "name": "打盹",
+    "type": "item",
+    "image": "assets/cards/nap.png",
+    "effect": "本回合跳过摸牌。",
+    "quantity": 8
+  },
+  {
+    "id": "blank-adoption-contract",
+    "name": "空白的领养合同",
+    "type": "item",
+    "image": "assets/cards/blank-adoption-contract.png",
+    "effect": "查看牌堆顶3张牌。",
+    "quantity": 5
+  },
+  {
+    "id": "dig",
+    "name": "挖洞",
+    "type": "item",
+    "image": "assets/cards/dig.png",
+    "effect": "选择一名玩家，抽取其1张手牌。",
+    "quantity": 8
+  },
+  {
+    "id": "horror-fish-bone",
+    "name": "恐怖鱼骨",
+    "type": "item",
+    "image": "assets/cards/horror-fish-bone.png",
+    "effect": "其他玩家进食时使用，阻止其获得饱腹值。",
+    "quantity": 5
+  },
+  {
+    "id": "flock-manager",
+    "name": "羊群主理人（边牧）",
+    "type": "character",
+    "image": "assets/cards/flock-manager.png",
+    "skills": [
+      {
+        "name": "前瞻",
+        "effect": "每回合可看一次牌堆顶牌。"
+      },
+      {
+        "name": "放牧",
+        "effect": "消耗1点饱腹值，指定一名玩家（可选自己）从另一名玩家手中抽2张牌。"
+      }
+    ]
+  },
+  {
+    "id": "space-time-bender",
+    "name": "时空弯曲者（腊肠）",
+    "type": "character",
+    "image": "assets/cards/space-time-bender.png",
+    "skills": [
+      {
+        "name": "洞穴杀手",
+        "effect": "每回合可将1张手牌正面朝上插入牌堆任意位置。抽到者给你2张牌。"
+      },
+      {
+        "name": "洞穴寻宝",
+        "effect": "摸牌时可选牌堆顶或底。"
+      }
+    ]
+  },
+  {
+    "id": "mr-fluff-bomb",
+    "name": "绒毛炸弹先生（泰迪）",
+    "type": "character",
+    "image": "assets/cards/mr-fluff-bomb.png",
+    "skills": [
+      {
+        "name": "卷毛护盾",
+        "effect": "免于出局一次。"
+      },
+      {
+        "name": "使坏",
+        "effect": "使用1张手牌，让一名玩家将1张手牌与牌堆顶牌互换。"
+      }
+    ]
+  },
+  {
+    "id": "golden-retriever-toddler",
+    "name": "三岁大宝宝（金毛）",
+    "type": "character",
+    "image": "assets/cards/golden-retriever-toddler.png",
+    "skills": [
+      {
+        "name": "软嘴",
+        "effect": "致命巧克力无法反制时可含住。下回合结束仍未反制，或含牌时再摸到一张，就出局。"
+      },
+      {
+        "name": "巡回猎犬",
+        "effect": "回合结束时，可洗牌、摸1张即打出。"
+      }
+    ]
+  },
+  {
+    "id": "zero-executor",
+    "name": "零度执行者（杜宾）",
+    "type": "character",
+    "image": "assets/cards/zero-executor.png",
+    "skills": [
+      {
+        "name": "反击",
+        "effect": "被其他玩家攻击时，可花1点饱腹值或弃1张手牌，对任意玩家复制该牌效果。"
+      },
+      {
+        "name": "死斗",
+        "effect": "每局一次，有人摸到必死牌或必赢牌时，可消耗2点饱腹值使其失效，无视反制。"
+      }
+    ]
+  }
+]
