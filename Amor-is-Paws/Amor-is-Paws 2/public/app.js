@@ -18,6 +18,8 @@ let activeRequest = 0;
 let externalFormError = '';
 let roomError = '';
 let modalCard = null;
+let showPlayers = false;
+let largeSkills = true;
 
 function normalizeCode(code) {
   return code.trim().toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 6);
@@ -70,7 +72,7 @@ function imageOf(id, { eager = false, decorative = false } = {}) {
   const card = cards.get(id);
   if (!card?.image) return '';
   const source = '/' + card.image.replace(/^\/+/, '');
-  return `<img src="${escape(source)}" alt="${decorative ? '' : escape(card.name)}" width="570" height="870" loading="${eager ? 'eager' : 'lazy'}">`;
+  return `<img class="card-face" src="${escape(source)}" alt="${decorative ? '' : escape(card.name)}" width="570" height="870" loading="${eager ? 'eager' : 'lazy'}">`;
 }
 
 function button(label, key, { primary = false, size = '', disabled = false, id = key } = {}) {
@@ -133,9 +135,17 @@ function lobby(room) {
   const characters = Array.from(cards.values()).filter((card) => card.type === 'character').map((card) => {
     const holder = room.players.find((player) => player.character === card.id);
     const mine = holder?.id === room.self;
+    const [title, breed = title] = card.name.replace(/）$/, '').split('（');
+    const label = mine ? `已选${breed}` : holder ? `${breed}已被选` : `选择${breed}`;
     return `<div class="character-tile ${mine ? 'selected' : ''}">
-      <button type="button" id="profile-${escape(card.id)}" class="character-image" data-card="${escape(card.id)}" aria-label="查看${escape(card.name)}牌面">${imageOf(card.id, { decorative: true })}</button>
-      ${button(mine ? '已选' : holder ? '已被选择' : '选择', 'character:' + card.id,
+      <button type="button" id="profile-${escape(card.id)}" class="character-image" data-card="${escape(card.id)}" aria-label="查看${escape(card.name)}牌面">
+        ${imageOf(card.id, { eager: true, decorative: true })}
+      </button>
+      <div class="character-description">
+        <h3 class="character-name">${escape(title)}</h3>
+        <div class="skill-list">${cardCopy(card)}</div>
+      </div>
+      ${button(label, 'character:' + card.id,
         { primary: mine, disabled: Boolean(holder) })}
     </div>`;
   }).join('');
@@ -147,15 +157,19 @@ function lobby(room) {
   }
 
   return `<div class="lobby">
+    <section class="panel character-choice${largeSkills ? ' large-skills' : ''}" aria-labelledby="characters-title">
+      <div class="hand-header">
+        <h2 class="section-title" id="characters-title">选择你的角色</h2>
+        ${characters ? `<button type="button" class="button small" id="skills-toggle" data-command="skills"
+          aria-expanded="${largeSkills}" aria-controls="roles">${largeSkills ? '仅看牌面' : '显示大字技能'}</button>`
+          : '<p class="subtle">暂时无法加载角色卡，请刷新页面。</p>'}
+      </div>
+      <div class="character-grid" id="roles">${characters}</div>
+    </section>
     <section class="panel lobby-info" aria-labelledby="players-title">
       <h2 class="section-title" id="players-title">房间玩家</h2>
       <ul class="lobby-player-list">${names}</ul>
       <div class="start-area"><p class="subtle">${heading}</p>${start}</div>
-    </section>
-    <section class="panel character-choice" aria-labelledby="characters-title">
-      <h2 class="section-title" id="characters-title">选择你的角色</h2>
-      <p class="subtle">${characters ? '点击卡面可以查看角色技能。' : '暂时无法加载角色卡，请刷新页面。'}</p>
-      <div class="character-grid">${characters}</div>
     </section>
   </div>`;
 }
@@ -169,10 +183,10 @@ function playerTile(player, room) {
   return `<article class="player-tile${focus ? ' is-current' : ''}">
     <div class="player-data"><strong>${escape(player.name)}${player.id === room.self ? '（你）' : ''}</strong>
     ${status ? `<span class="tag">${escape(status)}</span>` : ''}</div>
-    <p class="player-role"><button type="button" data-card="${escape(player.character)}">${escape(cardName(player.character))}</button></p>
+    <p class="player-role"><button type="button" data-card="${escape(player.character)}">${escape(cardName(player.character))}</button>
+      <span>手牌 ${escape(player.handCount ?? 0)} 张${player.held ? ' · 含住巧克力' : ''}</span></p>
     <div class="satiety" aria-label="饱腹值 ${escape(filledSlots)} / 6">${slots}</div>
     <div class="player-score"><span>饱腹 <strong>${escape(filledSlots)} / 6</strong></span><span><strong>${escape(player.score ?? 0)}</strong> 分</span></div>
-    <p class="player-role">手牌 ${escape(player.handCount ?? 0)} 张${player.held ? ' · 含住巧克力' : ''}</p>
   </article>`;
 }
 
@@ -211,7 +225,7 @@ function displayActions(actions, primary = false, prefix = '') {
   const regular = actions.filter((action) => action.action.type !== 'herd');
   return regular.map((action, index) =>
     gameAction(action, primary && index === 0 && action.action.type !== 'pass', prefix)).join('')
-    + (herding.length ? `<details class="action-menu"><summary>放牧（−1 饱腹值）</summary>
+    + (herding.length ? `<details class="action-menu"><summary>放牧<span>（−1 饱腹值）</span></summary>
       <div>${herding.map((action) => gameAction(action, false, prefix)).join('')}</div>
     </details>` : '');
 }
@@ -246,6 +260,37 @@ function handTile(id, uid = null, available = false) {
   </article>`;
 }
 
+function myCharacter(room) {
+  const me = room.game.players.find((player) => player.id === room.self);
+  return cards.get(me?.character);
+}
+
+function cardCopy(card) {
+  return card.skills
+    ? card.skills.map((skill) => `<p><strong>${escape(skill.name)}</strong>${escape(skill.effect)}</p>`).join('')
+    : `<p>${escape(card.effect)}</p>`;
+}
+
+function roleGuide(role, inDialog = false) {
+  if (!role?.skills) return '';
+  const face = imageOf(role.id, { eager: true, decorative: true });
+  const art = inDialog ? face : `<button type="button" class="card-art-button" data-card="${escape(role.id)}"
+    aria-label="放大我的角色卡，${escape(role.name)}">${face}</button>`;
+  return `<section class="role-guide ${inDialog ? '' : 'panel'}" aria-label="我的角色技能">
+    <h2><span>我的角色</span>${escape(role.name)}</h2>
+    ${art}
+    <div class="skill-list">${cardCopy(role)}</div>
+  </section>`;
+}
+
+function toggleSkills() {
+  largeSkills = !largeSkills;
+  const toggle = document.querySelector('#skills-toggle');
+  toggle.setAttribute('aria-expanded', String(largeSkills));
+  toggle.textContent = largeSkills ? '仅看牌面' : '显示大字技能';
+  toggle.closest('.character-choice').classList.toggle('large-skills', largeSkills);
+}
+
 function roundSummary(game) {
   const players = [...game.players].sort((left, right) => (left.rank ?? 99) - (right.rank ?? 99));
   return `<section class="panel summary" aria-label="本局结算">
@@ -260,6 +305,7 @@ function roundSummary(game) {
 
 function playing(room) {
   const game = room.game;
+  const me = game.players.find(player => player.id === room.self);
   const hand = game.hand || [];
   const actions = game.actions || [];
   const isHandAction = (action) => action.uid && hand.some((card) => card.uid === action.uid);
@@ -284,10 +330,14 @@ function playing(room) {
       第 ${escape(trap.position)} 张 · ${escape(cardName(trap.id))}
     </button>`).join('')}
   </p>` : '';
-  return `<section class="player-grid" aria-label="玩家状态">${game.players.map((player) => playerTile(player, room)).join('')}</section>
+  const roster = game.phase === 'playing' && me ? `<button type="button" class="roster-toggle" id="show-players"
+      data-command="players" aria-expanded="${showPlayers}" aria-controls="players">
+      <span>玩家状态 · ${game.players.length} 人</span><span>我　饱腹 ${escape(me.satiety)}/6　${escape(me.score)} 分</span>
+      <span class="roster-label">${showPlayers ? '收起' : '展开'}</span></button>` : '';
+  return `${roster}<section id="players" class="player-grid" aria-label="玩家状态">${game.players.map((player) => playerTile(player, room)).join('')}</section>
   <div class="board-grid">
     <div class="board-main">
-      <section class="table panel" aria-label="摸牌与行动">
+      <section class="table panel${!game.pending && game.phase === 'playing' ? ' regular-turn' : ''}" aria-label="摸牌与行动">
         <div class="deck"><div class="deck-stack" aria-hidden="true">🐾</div><p>牌堆 ${escape(game.deckCount)} 张</p></div>
         <div>
           <h2 id="turn-status" aria-live="polite">${escape(title)}</h2>
@@ -306,21 +356,22 @@ function playing(room) {
           : '<p class="subtle">当前没有手牌。</p>'}
       </section>
     </div>
-    <aside class="panel log" aria-labelledby="log-title">
-      <h2 class="section-title" id="log-title">对局记录</h2>
-      ${log ? `<ol id="log-list">${log}</ol>` : '<p class="subtle">出牌和结算会记录在这里。</p>'}
-    </aside>
+    <div class="board-side">
+      ${game.phase === 'playing' ? roleGuide(myCharacter(room)) : ''}
+      <aside class="panel log" aria-labelledby="log-title">
+        <h2 class="section-title" id="log-title">对局记录</h2>
+        ${log ? `<ol id="log-list">${log}</ol>` : '<p class="subtle">出牌和结算会记录在这里。</p>'}
+      </aside>
+    </div>
   </div>`;
 }
 
 function render() {
   const focus = document.activeElement?.id;
-  const holdHand = document.querySelector('#hand-strip')?.scrollLeft;
   const holdLog = document.querySelector('#log-list')?.scrollTop;
   app.innerHTML = state ? mainHeader(state) + (state.game ? playing(state) : lobby(state)) : landing();
   if (dialog.open && modalCard) renderCardDialog();
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
-  if (holdHand) document.querySelector('#hand-strip')?.scrollTo({ left: holdHand });
   if (holdLog) document.querySelector('#log-list')?.scrollTo({ top: holdLog });
 }
 
@@ -333,9 +384,13 @@ function updateRoomError(message) {
 function setState(incoming) {
   const signature = JSON.stringify(incoming);
   if (stateSignature === signature) return;
+  const starting = !state?.game && incoming.game;
   state = incoming;
   stateSignature = signature;
+  if (starting && dialog.open) dialog.close();
+  if (starting) showPlayers = false;
   render();
+  if (starting) window.scrollTo(0, 0);
 }
 
 async function poll() {
@@ -459,17 +514,32 @@ async function submitAction(action) {
   }
 }
 
+function handChoices(moves) {
+  if (moves.length < 3) return displayActions(moves, true, 'dialog-');
+  const options = moves.map(move => `<option value="${actionIndex(move)}">${escape(move.label)}</option>`);
+  return `<form class="inline-choice" data-position>
+    <label for="dialog-target">选择操作<select id="dialog-target" name="action" required>
+      <option value="" disabled selected>请选择（${moves.length} 项）</option>${options.join('')}
+    </select></label>
+    <button class="button primary" type="submit">确认</button>
+  </form>`;
+}
+
 function renderCardDialog() {
   const card = cards.get(modalCard.id);
   if (!card) return;
+  const fromHand = modalCard.uid && state?.game?.hand.some((item) => item.uid === modalCard.uid);
+  if (modalCard.uid && !fromHand) return dialog.close();
   const moveSet = (state?.game?.actions || []).filter((action) => action.uid && action.uid === modalCard.uid);
-  const copy = card.skills
-    ? card.skills.map((skill) => `<p><strong>${escape(skill.name)}</strong> ${escape(skill.effect)}</p>`).join('')
-    : `<p>${escape(card.effect)}</p>`;
+  const guide = fromHand && state.game.phase === 'playing' ? roleGuide(myCharacter(state), true) : '';
+  dialog.classList.toggle('with-role', Boolean(guide));
   document.querySelector('#dialog-title').textContent = card.name;
   dialogContent.innerHTML = `${imageOf(card.id, { eager: true, decorative: true })}
-    <div class="dialog-copy">${copy}</div>
-    ${moveSet.length ? `<div class="dialog-actions">${displayActions(moveSet, true, 'dialog-')}</div>` : ''}`;
+    <div class="dialog-details">
+      <div class="dialog-copy">${cardCopy(card)}</div>
+      ${guide}
+    </div>
+    ${moveSet.length ? `<div class="dialog-actions">${handChoices(moveSet)}</div>` : ''}`;
 }
 
 function showCard(id, uid) {
@@ -508,6 +578,12 @@ document.addEventListener('click', (event) => {
   const { command, card, uid, mode } = target.dataset;
   if (mode) selectMode(mode);
   if (card) showCard(card, uid);
+  if (command === 'skills') toggleSkills();
+  if (command === 'players') {
+    showPlayers = !showPlayers;
+    target.setAttribute('aria-expanded', String(showPlayers));
+    target.querySelector('.roster-label').textContent = showPlayers ? '收起' : '展开';
+  }
   if (command === 'invite') copyInvitation();
   if (command === 'leave') clearRoom();
   if (command === 'resume') {

@@ -58,6 +58,15 @@ function fillDeck(game, rng, count = 1) {
   }
 }
 
+// Numeric quantities in cards.json are the five-player set, before dealing.
+function roundCopies(card, count) {
+  const fewer = 5 - count;
+  if (card.id === chocolate || card.id === adoption) return count - 1;
+  if (card.type === 'item') return card.quantity - fewer;
+  if (card.type === 'food' || card.id === spoiled) return card.quantity - 2 * fewer;
+  throw new Error(`未配置「${card.name}」的组牌规则。`);
+}
+
 function startRound(game, rng) {
   game.round++;
   game.phase = 'playing';
@@ -69,8 +78,7 @@ function startRound(game, rng) {
   const items = [];
   for (const definition of Object.values(game.cards)) {
     if (definition.type === 'character' || definition.id === medicine) continue;
-    const count = [chocolate, adoption].includes(definition.id)
-      ? game.players.length - 1 : definition.quantity;
+    const count = roundCopies(definition, game.players.length);
     for (let i = 0; i < count; i++) {
       const card = addCard(game, definition.id);
       (definition.type === 'item' ? items : game.deck).push(card);
@@ -96,7 +104,7 @@ function startRound(game, rng) {
   shuffle(game.deck, rng);
   const first = game.players[(game.round - 1) % game.players.length];
   beginTurn(game, first);
-  note(game, `第 ${game.round} 小局开始，${first.name} 先行动。每人起手 5 张，含 1 张兽药。`);
+  note(game, `第 ${game.round} 小局共 ${game.players.length} 人，${first.name} 先行动。每人起手 5 张，含 1 张兽药。摸牌堆剩 ${game.deck.length} 张，其中致命巧克力和收养各 ${game.players.length - 1} 张。`);
 }
 
 function beginTurn(game, owner) {
@@ -248,11 +256,13 @@ function chocolateCheck(game, step, side, rng) {
   const extra = draw(game, side, rng);
   if (extra?.id === spoiled) {
     note(game, `${owner.name}摸到腹泻套餐，成功反制致命巧克力。`);
-    chooseInsert(game, owner, step.card, { kind: 'drawn', owner: owner.id, card: extra, next: step.next, immediate: step.immediate });
+    getPastChocolate(game, owner, step, extra);
     return;
   }
   if (owner.hand.some((card) => card.id === medicine)) {
-    ask(game, 'chocolate', owner.id, '是否打出兽药反制致命巧克力？', { step, extra });
+    ask(game, 'chocolate', owner.id, extra
+      ? '补摸的牌没有解除危险。是否打出兽药反制致命巧克力？'
+      : '没有可补摸的牌。是否打出兽药反制致命巧克力？', { step, extra });
     return;
   }
   sufferChocolate(game, step, extra, rng);
@@ -532,6 +542,9 @@ function run(game, step, rng) {
     case 'drawn':
       resolveDrawn(game, step, rng);
       return;
+    case 'after-swap':
+      reflect(game, player(game, step.owner), step.attack, step.next, rng);
+      return;
     case 'food-window':
       foodWindow(game, step.food, rng);
       return;
@@ -733,11 +746,13 @@ function respond(game, owner, pending, action, rng) {
     case 'swap': {
       const handCard = takeCard(owner, action.uid);
       const topCard = game.deck.shift();
-      delete topCard.trapOwner;
-      owner.hand.push(topCard);
       game.deck.unshift(handCard);
       note(game, `${owner.name}交换了一张手牌和牌堆顶牌。`);
-      reflect(game, owner, pending.attack, pending.next, rng);
+      // Only retainable cards can stay in hand. Resolve the swapped card before any counterattack.
+      run(game, {
+        kind: 'drawn', owner: owner.id, card: topCard,
+        next: { kind: 'after-swap', owner: owner.id, attack: pending.attack, next: pending.next },
+      }, rng);
       return;
     }
     case 'trap-payment':
